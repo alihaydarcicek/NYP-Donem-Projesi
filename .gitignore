@@ -426,3 +426,6 @@ FodyWeavers.xsd
 
 # Official VS Code C# Dev Kit Extension exclusion
 #*.lscache
+
+# Proje ozel - yerel veritabani baglanti ayarlari
+OncuOtoServis.UI/appsettings.json
