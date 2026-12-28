@@ -1,6 +1,98 @@
-# NYP-Donem-Projesi
-Bu depo, Bursa Uludağ Üniversitesi Yönetim Bilişim Sistemleri Bölümü Nesne Yönelimli Programlama dersi (2026-2027 Güz) dönem projesi geliştirme ve takip alanıdır.
-## Geliştirici Bilgileri
-- **Ad Soyad:** Ali Haydar Çiçek
-- **GitHub:** @alihaydarcicek
-- **Çalışma Biçimi:** Bireysel
+# Öncü Oto Servis – Özel Oto Servis ve Bakım Kabul Sistemi
+
+**Grup / Geliştirici:** G15 – Ali Haydar Çiçek (Bireysel Proje)  
+**Ders:** Bursa Uludağ Üniversitesi YBS – IYZ2209 Nesne Yönelimli Programlama Dönem Projesi  
+**Teknoloji Yığını:** C#, .NET 8, Windows Forms (WinForms), MySQL (`MySqlConnector`)
+
+---
+
+## 1. Proje Özeti
+
+Öncü Oto Servis uygulaması; özel oto servislerin araç kabul, kilometre (KM) bazlı periyodik bakım uygunluk kontrolü, usta atama ve iş yükü takibi, yedek parça stok düşümü/iadesi (MySQL Transaction ile), çok biçimli tamir süresi ve işçilik hesabı ile araç teslim süreçlerini tek bir masaüstü uygulamasında yönetir.
+
+ORM kullanılmamış olup tüm veri tabanı işlemleri `MySqlConnector` üzerinden **parametreli SQL (`@Parametre`)** sorgularıyla yürütülmektedir.
+
+---
+
+## 2. Çok Katmanlı Mimari (`OncuOtoServis.sln`)
+
+| Proje | Hedef | Sorumluluk | Referansları |
+|---|---|---|---|
+| `OncuOtoServis.Entities` | `net8.0` | Model sınıfları, enum'lar, soyut/somut işlem türü sınıfları, `I...Repository` arayüzleri | Yok |
+| `OncuOtoServis.DAL` | `net8.0` | `DbConnectionFactory` ve MySQL repository uygulamaları (`MySqlConnector`) | `Entities` |
+| `OncuOtoServis.BLL` | `net8.0` | İş kuralları, doğrulamalar, çok biçimli hesap orkestrasyonu ve `ServiceContainer` | `Entities`, `DAL` |
+| `OncuOtoServis.UI` | `net8.0-windows` | Windows Forms arayüz ekranları (yalnızca BLL servislerini çağırır) | `BLL`, `Entities` |
+
+> `OncuOtoServis.UI` projesinin `OncuOtoServis.DAL` projesine hiçbir referansı yoktur.
+
+---
+
+## 3. Uygulanan NYP İlkeleri
+
+1. **Sınıf ve Nesne:** `Arac`, `Usta`, `Parca`, `ServisKaydi`, `ServisParcaKalemi`, `IslemSonucu`, `IslemSonucu<T>`.
+2. **Kapsülleme (Encapsulation):**
+   - `ServisKaydi` üzerindeki `Durum`, `TahminiTamirSuresiSaat`, `IscilikUcreti`, `ParcaToplami`, `GenelToplam`, `TeslimTarihi`, `RedNedeni` alanları `private set` ile korunur; geçişler yalnızca `KabulEt`, `Reddet`, `UstayaAta`, `IslemeAl`, `MaliyetVeSureGuncelle`, `Tamamla` ve `TeslimEt` metotlarıyla yapılır.
+   - `Parca.StokAdedi` yalnızca `StokDus(int)` ve `StokEkle(int)` metotlarıyla doğrulamalı değiştirilir.
+   - `Arac.SonBakimKm` ve `GuncelKm` yalnızca doğrulamalı metotlarla güncellenir.
+3. **Soyutlama (Abstraction):** `IAracRepository`, `IUstaRepository`, `IParcaRepository`, `IServisKaydiRepository` arayüzleri `Entities/Interfaces` altında tanımlıdır. BLL yalnızca bu arayüzlere bağımlıdır.
+4. **Kalıtım (Inheritance):** `ServisIslemTuru` soyut temel sınıfından `PeriyodikBakimIslem`, `MekanikArizaIslem` ve `AgirMotorOnarimIslem` sınıfları türetilmiştir.
+5. **Çok Biçimlilik (Polymorphism):** `ServisIslemTuruFabrikasi.Olustur(IslemTuruKodu)` metodu uygun alt sınıfı üst tip (`ServisIslemTuru`) olarak döndürür; BLL aynı `TahminiSureHesapla(int)` ve `IscilikUcretiHesapla(int)` çağrılarıyla türe göre farklı süre ve işçilik hesaplar:
+   - **Periyodik Bakım:** Temel 2 saat, parça başı +0,25 saat, saatlik 600,00 TL
+   - **Mekanik Arıza:** Temel 5 saat, parça başı +0,50 saat, saatlik 850,00 TL
+   - **Ağır Motor Onarımı:** Temel 12 saat, parça başı +1,00 saat, saatlik 1.200,00 TL
+6. **Sınıflar Arası İlişkiler (1-N):**
+   - `Arac` 1 — N `ServisKaydi`
+   - `Usta` 1 — N `ServisKaydi`
+   - `ServisKaydi` 1 — N `ServisParcaKalemi`
+   - `Parca` 1 — N `ServisParcaKalemi`
+
+---
+
+## 4. Temel İş Kuralları
+
+- **KM Kontrolü:** Güncel KM sıfırdan büyük olmalı ve `Arac.SonBakimKm` değerinden küçük olmamalıdır.
+- **Periyodik Bakım Eşiği:** Varsayılan bakım periyodu `10.000 km`'dir. `(GuncelKm - SonBakimKm) < BakimPeriyoduKm` ise periyodik bakım talebi `Reddedildi` durumuyla ve kalan KM açıklamasıyla kaydedilir. Mekanik arıza ve ağır motor onarımlarında KM geçerliyse periyodik eşik aranmaz.
+- **Çift Aktif Kayıt Engeli:** Aktif (`KabulEdildi` veya `Islemde`) kaydı olan bir araca ikinci aktif servis kaydı açılamaz.
+- **Usta Kapasitesi:** Sistemde varsayılan olarak 2 usta (`Ahmet Yılmaz`, `Mehmet Kaya`) gelir. Her usta aynı anda en fazla **3 aktif (`Islemde`)** araç alabilir.
+- **Atomik Stok Yönetimi:** Servise parça ekleme (stok düşme) ve parça çıkarma (stok iade) işlemleri tek bir **MySQL Transaction** içinde yapılır; stok yetersizse işlem geri alınır ve veri bütünlüğü korunur.
+- **Tamamlama ve Teslim:** Bakım tamamlanmadan teslim edilemez; `PeriyodikBakim` tamamlandığında `Arac.SonBakimKm` giriş KM değerine güncellenir. Teslim edilen araç ikinci kez teslim edilemez ve değiştirilemez.
+- **Kritik Stok:** Stoğu `5` ve altında olan parçalar kritik stok filtresinde ve kırmızı renkle vurgulanır.
+
+---
+
+## 5. Kurulum ve Çalıştırma
+
+### 5.1 MySQL Veri Tabanı Kurulumu
+MySQL Workbench veya MySQL CLI üzerinden sırasıyla aşağıdaki iki dosyayı çalıştırın:
+1. `database/schema.sql`
+2. `database/seed.sql`
+
+### 5.2 Bağlantı Ayarları
+`OncuOtoServis.UI/appsettings.example.json` dosyasını aynı klasöre `appsettings.json` adıyla kopyalayın ve kendi MySQL kullanıcı adı/parolanızı girin:
+
+```json
+{
+  "ConnectionStrings": {
+    "MySqlConnection": "Server=localhost;Port=3306;Database=oncu_oto_servis;Uid=KULLANICI_ADI;Pwd=PAROLA;"
+  }
+}
+```
+
+> `appsettings.json` dosyası `.gitignore` içinde yer alır ve depoya eklenmez.
+
+### 5.3 Derleme ve Çalıştırma
+```bash
+dotnet restore OncuOtoServis.sln
+dotnet build OncuOtoServis.sln
+dotnet run --project OncuOtoServis.UI
+```
+
+---
+
+## 6. Uygulama Ekranları
+
+1. **Araç Kabul ve KM Kontrolü:** Araç seçimi, hızlı araç ekleme, KM eşiği kontrolü, çok biçimli temel süre/işçilik önizlemesi ve renkli Kabul/Red sonucu.
+2. **Servis İşlemleri:** Plaka/müşteri arama, durum/usta/işlem türü filtreleri, usta atama, parça ekleme/çıkarma (stok düşüm/iade), fiyat özeti, bakım tamamlama ve teslim.
+3. **Araç Yönetimi:** Ekleme, listeleme, güncelleme, pasife alma ve arama.
+4. **Parça ve Stok Yönetimi:** Ekleme, listeleme, güncelleme, stok artırma, pasife alma, arama ve kritik stok filtresi.
+5. **Ustalar ve İş Yükü:** Usta CRUD, pasife alma, aktif araç sayısı, toplam tahmini çalışma saati ve seçili ustanın aktif araçları.
