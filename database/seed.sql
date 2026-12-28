@@ -1,4 +1,4 @@
-USE oncu_oto_servis;
+-- Seçili veritabanında çalıştırılır (ör. db_<OgrenciNumaraniz> veya oncu_oto_servis).
 
 INSERT IGNORE INTO ustalar (id, ad_soyad, uzmanlik_alani, telefon, aktif)
 VALUES

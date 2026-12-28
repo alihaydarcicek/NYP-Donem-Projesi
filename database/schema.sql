@@ -1,8 +1,7 @@
-CREATE DATABASE IF NOT EXISTS oncu_oto_servis
-    CHARACTER SET utf8mb4
-    COLLATE utf8mb4_unicode_ci;
-
-USE oncu_oto_servis;
+-- Seçili veritabanında çalıştırılır (ör. fakülte sunucusunda db_<OgrenciNumaraniz>
+-- veya yerelde oncu_oto_servis). Yerel kurulumda gerekirse önce:
+-- CREATE DATABASE IF NOT EXISTS oncu_oto_servis CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+-- USE oncu_oto_servis;
 
 CREATE TABLE IF NOT EXISTS araclar (
     id INT NOT NULL AUTO_INCREMENT,

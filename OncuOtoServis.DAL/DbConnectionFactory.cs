@@ -84,10 +84,10 @@ public sealed class DbConnectionFactory
             }
             else if (ex.Number == 1049)
             {
-                return new BaglantiSonucu(false, "oncu_oto_servis veri tabanı bulunamadı. Lütfen önce database/schema.sql ve database/seed.sql dosyalarını MySQL üzerinde çalıştırınız.");
+                return new BaglantiSonucu(false, "Hedef veri tabanı bulunamadı. Lütfen appsettings.json içindeki Database adını ve database/schema.sql kurulumunu kontrol ediniz.");
             }
 
-            return new BaglantiSonucu(false, $"MySQL bağlantısı kurulamadı: {ex.Message}\n\nLütfen appsettings.json bağlantı bilgilerinizi ve MySQL servisinin çalıştığını kontrol ediniz.");
+            return new BaglantiSonucu(false, $"MySQL bağlantısı kurulamadı ({ex.Number}): {ex.Message}\n\nLütfen appsettings.json bağlantı bilgilerinizi ve fakülte dışındaysanız Check Point VPN (vpn.uludag.edu.tr) bağlantısının açık olduğunu kontrol ediniz.");
         }
         catch (Exception ex)
         {

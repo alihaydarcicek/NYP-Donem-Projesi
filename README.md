@@ -63,17 +63,19 @@ ORM kullanılmamış olup tüm veri tabanı işlemleri `MySqlConnector` üzerind
 ## 5. Kurulum ve Çalıştırma
 
 ### 5.1 MySQL Veri Tabanı Kurulumu
-MySQL Workbench veya MySQL CLI üzerinden sırasıyla aşağıdaki iki dosyayı çalıştırın:
+Fakülte laboratuvar MySQL 8.0 sunucusu (`172.21.54.250:30306`) kampüs iç ağındadır; kampüs dışından erişim için Uludağ Üniversitesi **Check Point VPN (`vpn.uludag.edu.tr`)** bağlantısının açık olması gerekir.
+
+phpMyAdmin (`http://172.21.54.250:30307`), MySQL Workbench veya MySQL CLI üzerinden kendi veritabanınızı (`db_<OgrenciNumaraniz>`) seçip sırasıyla aşağıdaki iki dosyayı çalıştırın:
 1. `database/schema.sql`
 2. `database/seed.sql`
 
 ### 5.2 Bağlantı Ayarları
-`OncuOtoServis.UI/appsettings.example.json` dosyasını aynı klasöre `appsettings.json` adıyla kopyalayın ve kendi MySQL kullanıcı adı/parolanızı girin:
+`OncuOtoServis.UI/appsettings.example.json` dosyasını aynı klasöre `appsettings.json` adıyla kopyalayın ve kendi öğrenci numaranızı/parolanızı girin:
 
 ```json
 {
   "ConnectionStrings": {
-    "MySqlConnection": "Server=localhost;Port=3306;Database=oncu_oto_servis;Uid=KULLANICI_ADI;Pwd=PAROLA;"
+    "MySqlConnection": "Server=172.21.54.250;Port=30306;Database=db_OGRENCI_NUMARANIZ;User ID=OGRENCI_NUMARANIZ;Password=PAROLA;Charset=utf8mb4;SslMode=Preferred;"
   }
 }
 ```
