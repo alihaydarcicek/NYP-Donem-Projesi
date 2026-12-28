@@ -91,8 +91,27 @@ dotnet run --project OncuOtoServis.UI
 
 ## 6. Uygulama Ekranları
 
-1. **Araç Kabul ve KM Kontrolü:** Araç seçimi, hızlı araç ekleme, KM eşiği kontrolü, çok biçimli temel süre/işçilik önizlemesi ve renkli Kabul/Red sonucu.
-2. **Servis İşlemleri:** Plaka/müşteri arama, durum/usta/işlem türü filtreleri, usta atama, parça ekleme/çıkarma (stok düşüm/iade), fiyat özeti, bakım tamamlama ve teslim.
-3. **Araç Yönetimi:** Ekleme, listeleme, güncelleme, pasife alma ve arama.
-4. **Parça ve Stok Yönetimi:** Ekleme, listeleme, güncelleme, stok artırma, pasife alma, arama ve kritik stok filtresi.
-5. **Ustalar ve İş Yükü:** Usta CRUD, pasife alma, aktif araç sayısı, toplam tahmini çalışma saati ve seçili ustanın aktif araçları.
+### 6.1 Araç Kabul ve KM Kontrolü
+Araç seçimi, hızlı araç ekleme, KM eşiği kontrolü, çok biçimli temel süre/işçilik önizlemesi ve renkli Kabul/Red sonuç listesi.
+
+![Araç Kabul ve KM Kontrolü](docs/screenshots/01-arac-kabul.png)
+
+### 6.2 Servis İşlemleri
+Plaka/müşteri arama, durum/usta/işlem türü filtreleri, usta atama, parça ekleme/çıkarma (stok düşüm/iade), fiyat özeti, bakım tamamlama ve teslim.
+
+![Servis İşlemleri](docs/screenshots/02-servis-islemleri.png)
+
+### 6.3 Araç Yönetimi
+Araç ekleme, listeleme, güncelleme, pasife alma ve plaka/müşteri araması.
+
+![Araç Yönetimi](docs/screenshots/03-arac-yonetimi.png)
+
+### 6.4 Parça ve Stok Yönetimi
+Parça ekleme, listeleme, güncelleme, stok artırma, pasife alma, arama ve kritik stok (`≤ 5`) vurgusu.
+
+![Parça ve Stok Yönetimi](docs/screenshots/04-parca-stok.png)
+
+### 6.5 Ustalar ve İş Yükü
+Usta CRUD işlemleri, pasife alma, aktif araç kapasitesi (`en fazla 3`), toplam tahmini çalışma saati ve seçili ustanın aktif araç listesi.
+
+![Ustalar ve İş Yükü](docs/screenshots/05-ustalar-is-yuku.png)
