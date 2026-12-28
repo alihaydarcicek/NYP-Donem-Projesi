@@ -134,6 +134,11 @@ public sealed class AracService
                 return IslemSonucu.Hata("Pasife alınacak araç bulunamadı.");
             }
 
+            if (!mevcut.Aktif)
+            {
+                return IslemSonucu.Hata($"'{mevcut.Plaka}' plakalı araç zaten pasif durumdadır.");
+            }
+
             if (_servisKaydiRepository.AracinAktifKaydiVarMi(id))
             {
                 return IslemSonucu.Hata("Bu aracın aktif (Kabul Edildi veya İşlemde) servis kaydı bulunduğundan pasife alınamaz.");
@@ -146,6 +151,31 @@ public sealed class AracService
         catch (Exception ex)
         {
             return IslemSonucu.Hata($"Araç pasife alınırken hata oluştu: {ex.Message}");
+        }
+    }
+
+    public IslemSonucu AktifEt(int id)
+    {
+        try
+        {
+            Arac? mevcut = _aracRepository.IdIleGetir(id);
+            if (mevcut == null)
+            {
+                return IslemSonucu.Hata("Aktif edilecek araç bulunamadı.");
+            }
+
+            if (mevcut.Aktif)
+            {
+                return IslemSonucu.Hata($"'{mevcut.Plaka}' plakalı araç zaten aktif durumdadır.");
+            }
+
+            mevcut.AktifEt();
+            _aracRepository.AktifEt(id);
+            return IslemSonucu.Basari($"'{mevcut.Plaka}' plakalı araç tekrar aktif edildi.");
+        }
+        catch (Exception ex)
+        {
+            return IslemSonucu.Hata($"Araç aktif edilirken hata oluştu: {ex.Message}");
         }
     }
 }

@@ -11,4 +11,5 @@ public interface IAracRepository
     void Guncelle(Arac arac);
     void KmGuncelle(int aracId, int guncelKm, int? sonBakimKm);
     void PasifeAl(int id);
+    void AktifEt(int id);
 }

@@ -19,8 +19,10 @@ public sealed class AracYonetimiControl : UserControl
     private readonly NumericUpDown _numSonBakimKm;
     private readonly NumericUpDown _numGuncelKm;
     private readonly NumericUpDown _numBakimPeriyodu;
+    private readonly Button _btnDurumDegistir;
 
     private int? _seciliAracId;
+    private bool _seciliAracAktif = true;
     private List<Arac> _araclar = new List<Arac>();
 
     private sealed class AracSatiri
@@ -140,10 +142,10 @@ public sealed class AracYonetimiControl : UserControl
         btnGuncelle.Margin = new Padding(4, 2, 0, 4);
         btnGuncelle.Click += BtnGuncelle_Click;
 
-        Button btnPasifeAl = UiStil.ButonOlustur("Pasife Al", UiStil.HataKirmizi, 150, 34);
-        btnPasifeAl.Dock = DockStyle.Fill;
-        btnPasifeAl.Margin = new Padding(0, 4, 4, 2);
-        btnPasifeAl.Click += BtnPasifeAl_Click;
+        _btnDurumDegistir = UiStil.ButonOlustur("Pasife Al", UiStil.HataKirmizi, 150, 34);
+        _btnDurumDegistir.Dock = DockStyle.Fill;
+        _btnDurumDegistir.Margin = new Padding(0, 4, 4, 2);
+        _btnDurumDegistir.Click += BtnPasifeAl_Click;
 
         Button btnTemizle = UiStil.ButonOlustur("Formu Temizle", UiStil.YaziSoluk, 150, 34);
         btnTemizle.Dock = DockStyle.Fill;
@@ -152,7 +154,7 @@ public sealed class AracYonetimiControl : UserControl
 
         butonGrid.Controls.Add(btnEkle, 0, 0);
         butonGrid.Controls.Add(btnGuncelle, 1, 0);
-        butonGrid.Controls.Add(btnPasifeAl, 0, 1);
+        butonGrid.Controls.Add(_btnDurumDegistir, 0, 1);
         butonGrid.Controls.Add(btnTemizle, 1, 1);
 
         formLayout.Controls.Add(butonGrid, 0, 9);
@@ -165,8 +167,9 @@ public sealed class AracYonetimiControl : UserControl
         Controls.Add(anaLayout);
     }
 
-    public void Yenile()
+    public void Yenile(int? seciliId = null)
     {
+        int? hedefId = seciliId ?? _seciliAracId;
         IslemSonucu<List<Arac>> sonuc = _servisler.AracService.Listele(_txtArama.Text, !_chkPasifGoster.Checked);
         if (!sonuc.Basarili || sonuc.Veri == null)
         {
@@ -201,22 +204,47 @@ public sealed class AracYonetimiControl : UserControl
             colId.Visible = false;
         }
 
-        DataGridViewColumn? colSonBakim = _dgvAraclar.Columns["SonBakımKM"];
-        if (colSonBakim != null)
+        KolonAyarla("Plaka", "Plaka", 102);
+        KolonAyarla("Marka", "Marka", 88);
+        KolonAyarla("Model", "Model", 78);
+        KolonAyarla("Yıl", "Yıl", 66);
+        KolonAyarla("Müşteri", "Müşteri", 105);
+        KolonAyarla("Telefon", "Telefon", 112);
+        KolonAyarla("SonBakımKM", "Son KM", 85);
+        KolonAyarla("GüncelKM", "Güncel KM", 92);
+        KolonAyarla("PeriyotKM", "Periyot", 78);
+        KolonAyarla("Durum", "Durum", 72);
+
+        bool secildi = false;
+        if (hedefId.HasValue)
         {
-            colSonBakim.HeaderText = "Son Bakım KM";
+            foreach (DataGridViewRow row in _dgvAraclar.Rows)
+            {
+                object? idDegeri = row.Cells["Id"].Value;
+                if (idDegeri != null && idDegeri is int && (int)idDegeri == hedefId.Value)
+                {
+                    row.Selected = true;
+                    _dgvAraclar.CurrentCell = row.Cells["Plaka"];
+                    secildi = true;
+                    break;
+                }
+            }
         }
 
-        DataGridViewColumn? colGuncelKm = _dgvAraclar.Columns["GüncelKM"];
-        if (colGuncelKm != null)
+        if (!secildi && _dgvAraclar.Rows.Count > 0)
         {
-            colGuncelKm.HeaderText = "Güncel KM";
+            _dgvAraclar.Rows[0].Selected = true;
+            _dgvAraclar.CurrentCell = _dgvAraclar.Rows[0].Cells["Plaka"];
         }
+    }
 
-        DataGridViewColumn? colPeriyot = _dgvAraclar.Columns["PeriyotKM"];
-        if (colPeriyot != null)
+    private void KolonAyarla(string kolonAdi, string baslik, float agirlik)
+    {
+        DataGridViewColumn? col = _dgvAraclar.Columns[kolonAdi];
+        if (col != null)
         {
-            colPeriyot.HeaderText = "Periyot KM";
+            col.HeaderText = baslik;
+            col.FillWeight = agirlik;
         }
     }
 
@@ -273,6 +301,8 @@ public sealed class AracYonetimiControl : UserControl
         }
 
         _seciliAracId = secili.Id;
+        _seciliAracAktif = secili.Aktif;
+        DurumButonunuGuncelle(secili.Aktif);
         _txtPlaka.Text = secili.Plaka;
         _txtMarka.Text = secili.Marka;
         _txtModel.Text = secili.Model;
@@ -328,7 +358,7 @@ public sealed class AracYonetimiControl : UserControl
         UiStil.MesajGoster(sonuc.Basarili, sonuc.Mesaj, "Araç Güncelleme");
         if (sonuc.Basarili)
         {
-            Yenile();
+            Yenile(_seciliAracId);
         }
     }
 
@@ -336,33 +366,65 @@ public sealed class AracYonetimiControl : UserControl
     {
         if (!_seciliAracId.HasValue)
         {
-            UiStil.MesajGoster(false, "Lütfen listeden pasife alınacak aracı seçiniz.");
+            UiStil.MesajGoster(false, "Lütfen listeden işlem yapılacak aracı seçiniz.");
             return;
         }
 
-        DialogResult onay = MessageBox.Show(
-            $"'{_txtPlaka.Text}' plakalı aracı pasife almak istediğinize emin misiniz?",
-            "Pasife Alma Onayı",
-            MessageBoxButtons.YesNo,
-            MessageBoxIcon.Question);
-
-        if (onay != DialogResult.Yes)
+        if (_seciliAracAktif)
         {
-            return;
-        }
+            DialogResult onay = MessageBox.Show(
+                $"'{_txtPlaka.Text}' plakalı aracı pasife almak istediğinize emin misiniz?",
+                "Pasife Alma Onayı",
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Question);
 
-        IslemSonucu sonuc = _servisler.AracService.PasifeAl(_seciliAracId.Value);
-        UiStil.MesajGoster(sonuc.Basarili, sonuc.Mesaj, "Pasife Alma");
-        if (sonuc.Basarili)
-        {
-            FormuTemizle();
-            Yenile();
+            if (onay != DialogResult.Yes)
+            {
+                return;
+            }
+
+            IslemSonucu sonuc = _servisler.AracService.PasifeAl(_seciliAracId.Value);
+            UiStil.MesajGoster(sonuc.Basarili, sonuc.Mesaj, "Pasife Alma");
+            if (sonuc.Basarili)
+            {
+                int hedefId = _seciliAracId.Value;
+                FormuTemizle();
+                Yenile(_chkPasifGoster.Checked ? hedefId : null);
+            }
         }
+        else
+        {
+            DialogResult onay = MessageBox.Show(
+                $"'{_txtPlaka.Text}' plakalı aracı tekrar aktif etmek istediğinize emin misiniz?",
+                "Aktif Etme Onayı",
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Question);
+
+            if (onay != DialogResult.Yes)
+            {
+                return;
+            }
+
+            IslemSonucu sonuc = _servisler.AracService.AktifEt(_seciliAracId.Value);
+            UiStil.MesajGoster(sonuc.Basarili, sonuc.Mesaj, "Aktif Etme");
+            if (sonuc.Basarili)
+            {
+                Yenile(_seciliAracId);
+            }
+        }
+    }
+
+    private void DurumButonunuGuncelle(bool aktif)
+    {
+        _btnDurumDegistir.Text = aktif ? "Pasife Al" : "Aktif Et";
+        _btnDurumDegistir.BackColor = aktif ? UiStil.HataKirmizi : UiStil.BasariYesil;
     }
 
     private void FormuTemizle()
     {
         _seciliAracId = null;
+        _seciliAracAktif = true;
+        DurumButonunuGuncelle(true);
         _txtPlaka.Clear();
         _txtMarka.Clear();
         _txtModel.Clear();

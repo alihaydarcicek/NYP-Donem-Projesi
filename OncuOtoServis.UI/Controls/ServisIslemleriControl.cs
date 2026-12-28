@@ -17,6 +17,7 @@ public sealed class ServisIslemleriControl : UserControl
     private readonly Label _lblSeciliKayit;
     private readonly ComboBox _cmbUstaAta;
     private readonly Button _btnUstaAta;
+    private readonly Button _btnIptalEt;
     private readonly Label _lblSureVeBitis;
 
     private readonly ComboBox _cmbParcaSec;
@@ -147,9 +148,9 @@ public sealed class ServisIslemleriControl : UserControl
 
         TableLayoutPanel ustaLayout = new TableLayoutPanel() { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 5, Font = UiStil.AnaFont };
         ustaLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 58f));
-        ustaLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 26f));
-        ustaLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 36f));
-        ustaLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 42f));
+        ustaLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 22f));
+        ustaLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 32f));
+        ustaLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 38f));
         ustaLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
 
         _lblSeciliKayit = new Label
@@ -166,24 +167,36 @@ public sealed class ServisIslemleriControl : UserControl
         Label lblUstaSec = new Label() { Text = "Atanacak Usta (Kapasite: 3 aktif araç):", Dock = DockStyle.Fill, TextAlign = ContentAlignment.BottomLeft, Font = UiStil.KalinFont };
         _cmbUstaAta = new ComboBox { Dock = DockStyle.Fill, DropDownStyle = ComboBoxStyle.DropDownList, Margin = new Padding(0, 4, 0, 4) };
 
-        _btnUstaAta = UiStil.ButonOlustur("Ustaya Ata / İşleme Al", UiStil.VurguMavi, 200, 34);
+        TableLayoutPanel ustaButonRow = new TableLayoutPanel() { Dock = DockStyle.Fill, ColumnCount = 2, Margin = new Padding(0) };
+        ustaButonRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 66f));
+        ustaButonRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 34f));
+
+        _btnUstaAta = UiStil.ButonOlustur("Ustaya Ata / İşleme Al", UiStil.VurguMavi, 160, 34);
         _btnUstaAta.Dock = DockStyle.Fill;
-        _btnUstaAta.Margin = new Padding(0, 3, 0, 3);
+        _btnUstaAta.Margin = new Padding(0, 3, 4, 3);
         _btnUstaAta.Click += BtnUstaAta_Click;
+
+        _btnIptalEt = UiStil.ButonOlustur("İptal Et", UiStil.HataKirmizi, 90, 34);
+        _btnIptalEt.Dock = DockStyle.Fill;
+        _btnIptalEt.Margin = new Padding(4, 3, 0, 3);
+        _btnIptalEt.Click += BtnIptalEt_Click;
+
+        ustaButonRow.Controls.Add(_btnUstaAta, 0, 0);
+        ustaButonRow.Controls.Add(_btnIptalEt, 1, 0);
 
         _lblSureVeBitis = new Label
         {
             Dock = DockStyle.Fill,
             ForeColor = UiStil.AnaLacivert,
-            Font = UiStil.AnaFont,
-            Padding = new Padding(4, 8, 4, 4),
+            Font = new Font("Segoe UI", 9f, FontStyle.Regular),
+            Padding = new Padding(4, 4, 4, 2),
             Text = "Tahmini Süre: -\nTahmini Bitiş: -\nRed Nedeni / Şikayet: -"
         };
 
         ustaLayout.Controls.Add(_lblSeciliKayit, 0, 0);
         ustaLayout.Controls.Add(lblUstaSec, 0, 1);
         ustaLayout.Controls.Add(_cmbUstaAta, 0, 2);
-        ustaLayout.Controls.Add(_btnUstaAta, 0, 3);
+        ustaLayout.Controls.Add(ustaButonRow, 0, 3);
         ustaLayout.Controls.Add(_lblSureVeBitis, 0, 4);
         grpUsta.Controls.Add(ustaLayout);
 
@@ -204,9 +217,9 @@ public sealed class ServisIslemleriControl : UserControl
         parcaLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
 
         TableLayoutPanel parcaSecRow = new TableLayoutPanel() { Dock = DockStyle.Fill, ColumnCount = 3 };
-        parcaSecRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 76f));
-        parcaSecRow.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 46f));
-        parcaSecRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 24f));
+        parcaSecRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 72f));
+        parcaSecRow.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 56f));
+        parcaSecRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 28f));
 
         _cmbParcaSec = new ComboBox { Dock = DockStyle.Fill, DropDownStyle = ComboBoxStyle.DropDownList, Margin = new Padding(0, 4, 6, 4) };
         Label lblAdet = new Label() { Text = "Adet:", Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleRight, Font = UiStil.KalinFont };
@@ -502,13 +515,16 @@ public sealed class ServisIslemleriControl : UserControl
             colId.Visible = false;
         }
 
+        KolonAyarla("Plaka", "Plaka", null, 95);
+        KolonAyarla("Müşteri", "Müşteri", null, 105);
         KolonAyarla("GirişKM", "Giriş KM", null, 75);
-        KolonAyarla("İşlemTürü", "İşlem Türü", null, 115);
-        KolonAyarla("TahminiSüre", "Tahmini Süre (Saat)", null, 85);
+        KolonAyarla("İşlemTürü", "İşlem Türü", null, 110);
+        KolonAyarla("Usta", "Usta", null, 105);
+        KolonAyarla("TahminiSüre", "Saat", null, 58);
         KolonAyarla("TahminiBitiş", "Tahmini Bitiş", null, 115);
         KolonAyarla("ParçaToplamı", "Parça (TL)", "N2", 85);
         KolonAyarla("İşçilik", "İşçilik (TL)", "N2", 85);
-        KolonAyarla("GenelToplam", "Genel Toplam (TL)", "N2", 105);
+        KolonAyarla("GenelToplam", "Toplam (TL)", "N2", 95);
 
         if (seciliId.HasValue)
         {
@@ -522,6 +538,11 @@ public sealed class ServisIslemleriControl : UserControl
                     break;
                 }
             }
+        }
+        else if (_dgvKayitlar.Rows.Count > 0)
+        {
+            _dgvKayitlar.Rows[0].Selected = true;
+            _dgvKayitlar.CurrentCell = _dgvKayitlar.Rows[0].Cells["Plaka"];
         }
 
         SeciliKaydiYukle();
@@ -648,6 +669,7 @@ public sealed class ServisIslemleriControl : UserControl
         bool tamamlandi = _seciliKayit.Durum == ServisDurumu.Tamamlandi;
 
         _btnUstaAta.Enabled = kabulEdildi;
+        _btnIptalEt.Enabled = kabulEdildi;
         _cmbUstaAta.Enabled = kabulEdildi;
         _btnParcaEkle.Enabled = kabulEdildi || islemde;
         _btnParcaCikar.Enabled = kabulEdildi || islemde;
@@ -670,8 +692,13 @@ public sealed class ServisIslemleriControl : UserControl
         _lblGenelToplam.Text = "Genel Toplam: 0,00 TL";
         _txtServisNotu.Clear();
         _btnUstaAta.Enabled = false;
+        _btnIptalEt.Enabled = false;
+        _cmbUstaAta.Enabled = false;
         _btnParcaEkle.Enabled = false;
         _btnParcaCikar.Enabled = false;
+        _cmbParcaSec.Enabled = false;
+        _numParcaAdet.Enabled = false;
+        _txtServisNotu.ReadOnly = true;
         _btnTamamla.Enabled = false;
         _btnTeslimEt.Enabled = false;
     }
@@ -702,6 +729,33 @@ public sealed class ServisIslemleriControl : UserControl
 
         IslemSonucu<ServisKaydi> sonuc = _servisler.ServisService.UstaAtaVeIslemeAl(_seciliKayit.Id, seciliUsta.Id);
         UiStil.MesajGoster(sonuc.Basarili, sonuc.Mesaj, "Usta Atama");
+        if (sonuc.Basarili)
+        {
+            Yenile(_seciliKayit.Id);
+        }
+    }
+
+    private void BtnIptalEt_Click(object? sender, EventArgs e)
+    {
+        if (_seciliKayit == null)
+        {
+            UiStil.MesajGoster(false, "Lütfen bir servis kaydı seçiniz.");
+            return;
+        }
+
+        DialogResult onay = MessageBox.Show(
+            $"'{_seciliKayit.AracPlaka}' plakalı aracın kabul edilmiş servis kaydı iptal edilsin mi?\nVarsa eklenmiş parçalar stoğa iade edilecektir.",
+            "Servis Kaydı İptal Onayı",
+            MessageBoxButtons.YesNo,
+            MessageBoxIcon.Question);
+
+        if (onay != DialogResult.Yes)
+        {
+            return;
+        }
+
+        IslemSonucu<ServisKaydi> sonuc = _servisler.ServisService.KaydiIptalEt(_seciliKayit.Id, "Servis kabul iptal edildi.");
+        UiStil.MesajGoster(sonuc.Basarili, sonuc.Mesaj, "Servis Kaydı İptali");
         if (sonuc.Basarili)
         {
             Yenile(_seciliKayit.Id);

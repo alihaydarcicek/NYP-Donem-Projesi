@@ -62,6 +62,27 @@ GROUP BY u.id, u.ad_soyad, u.uzmanlik_alani, u.telefon, u.aktif, u.olusturma_tar
         return reader.Read() ? UstaOku(reader) : null;
     }
 
+    public Usta? AdSoyadIleGetir(string adSoyad)
+    {
+        using MySqlConnection connection = _connectionFactory.CreateConnection();
+        connection.Open();
+
+        const string sql = @"
+SELECT u.id, u.ad_soyad, u.uzmanlik_alani, u.telefon, u.aktif, u.olusturma_tarihi,
+       COUNT(sk.id) AS aktif_arac_sayisi,
+       COALESCE(SUM(sk.tahmini_tamir_suresi_saat), 0) AS toplam_tahmini_saat
+FROM ustalar u
+LEFT JOIN servis_kayitlari sk ON sk.usta_id = u.id AND sk.durum = 3
+WHERE u.ad_soyad = @AdSoyad
+GROUP BY u.id, u.ad_soyad, u.uzmanlik_alani, u.telefon, u.aktif, u.olusturma_tarihi;";
+
+        using MySqlCommand command = new MySqlCommand(sql, connection);
+        command.Parameters.AddWithValue("@AdSoyad", adSoyad.Trim());
+
+        using MySqlDataReader reader = command.ExecuteReader();
+        return reader.Read() ? UstaOku(reader) : null;
+    }
+
     public int Ekle(Usta usta)
     {
         using MySqlConnection connection = _connectionFactory.CreateConnection();
@@ -110,6 +131,17 @@ WHERE id = @Id;";
         connection.Open();
 
         const string sql = "UPDATE ustalar SET aktif = 0 WHERE id = @Id;";
+        using MySqlCommand command = new MySqlCommand(sql, connection);
+        command.Parameters.AddWithValue("@Id", id);
+        command.ExecuteNonQuery();
+    }
+
+    public void AktifEt(int id)
+    {
+        using MySqlConnection connection = _connectionFactory.CreateConnection();
+        connection.Open();
+
+        const string sql = "UPDATE ustalar SET aktif = 1 WHERE id = @Id;";
         using MySqlCommand command = new MySqlCommand(sql, connection);
         command.Parameters.AddWithValue("@Id", id);
         command.ExecuteNonQuery();

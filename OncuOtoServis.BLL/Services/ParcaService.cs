@@ -133,6 +133,11 @@ public sealed class ParcaService
                 return IslemSonucu.Hata("Pasife alınacak parça bulunamadı.");
             }
 
+            if (!mevcut.Aktif)
+            {
+                return IslemSonucu.Hata($"'{mevcut.ParcaAdi}' zaten pasif durumdadır.");
+            }
+
             mevcut.PasifeAl();
             _parcaRepository.PasifeAl(id);
             return IslemSonucu.Basari($"'{mevcut.ParcaAdi}' pasife alındı.");
@@ -140,6 +145,31 @@ public sealed class ParcaService
         catch (Exception ex)
         {
             return IslemSonucu.Hata($"Parça pasife alınırken hata oluştu: {ex.Message}");
+        }
+    }
+
+    public IslemSonucu AktifEt(int id)
+    {
+        try
+        {
+            Parca? mevcut = _parcaRepository.IdIleGetir(id);
+            if (mevcut == null)
+            {
+                return IslemSonucu.Hata("Aktif edilecek parça bulunamadı.");
+            }
+
+            if (mevcut.Aktif)
+            {
+                return IslemSonucu.Hata($"'{mevcut.ParcaAdi}' zaten aktif durumdadır.");
+            }
+
+            mevcut.AktifEt();
+            _parcaRepository.AktifEt(id);
+            return IslemSonucu.Basari($"'{mevcut.ParcaAdi}' tekrar aktif edildi.");
+        }
+        catch (Exception ex)
+        {
+            return IslemSonucu.Hata($"Parça aktif edilirken hata oluştu: {ex.Message}");
         }
     }
 }

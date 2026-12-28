@@ -37,9 +37,9 @@ ORM kullanılmamış olup tüm veri tabanı işlemleri `MySqlConnector` üzerind
 3. **Soyutlama (Abstraction):** `IAracRepository`, `IUstaRepository`, `IParcaRepository`, `IServisKaydiRepository` arayüzleri `Entities/Interfaces` altında tanımlıdır. BLL yalnızca bu arayüzlere bağımlıdır.
 4. **Kalıtım (Inheritance):** `ServisIslemTuru` soyut temel sınıfından `PeriyodikBakimIslem`, `MekanikArizaIslem` ve `AgirMotorOnarimIslem` sınıfları türetilmiştir.
 5. **Çok Biçimlilik (Polymorphism):** `ServisIslemTuruFabrikasi.Olustur(IslemTuruKodu)` metodu uygun alt sınıfı üst tip (`ServisIslemTuru`) olarak döndürür; BLL aynı `TahminiSureHesapla(int)` ve `IscilikUcretiHesapla(int)` çağrılarıyla türe göre farklı süre ve işçilik hesaplar:
-   - **Periyodik Bakım:** Temel 2 saat, parça başı +0,25 saat, saatlik 600,00 TL
+   - **Periyodik Bakım:** Temel 2 saat, parça başı +0,25 saat, saatlik 600,00 TL (`4+` parça değişiminde **%10 işçilik indirimi**)
    - **Mekanik Arıza:** Temel 5 saat, parça başı +0,50 saat, saatlik 850,00 TL
-   - **Ağır Motor Onarımı:** Temel 12 saat, parça başı +1,00 saat, saatlik 1.200,00 TL
+   - **Ağır Motor Onarımı:** Temel 12 saat, parça başı +1,00 saat, saatlik 1.200,00 TL (`3+` parça değişiminde **+2 saat motor test ve kalibrasyon süresi**)
 6. **Sınıflar Arası İlişkiler (1-N):**
    - `Arac` 1 — N `ServisKaydi`
    - `Usta` 1 — N `ServisKaydi`
@@ -50,9 +50,11 @@ ORM kullanılmamış olup tüm veri tabanı işlemleri `MySqlConnector` üzerind
 
 ## 4. Temel İş Kuralları
 
-- **KM Kontrolü:** Güncel KM sıfırdan büyük olmalı ve `Arac.SonBakimKm` değerinden küçük olmamalıdır.
+- **KM Kontrolü:** Güncel KM sıfırdan büyük olmalı ve hem `Arac.SonBakimKm` hem de `Arac.GuncelKm` değerinden küçük olmamalıdır.
 - **Periyodik Bakım Eşiği:** Varsayılan bakım periyodu `10.000 km`'dir. `(GuncelKm - SonBakimKm) < BakimPeriyoduKm` ise periyodik bakım talebi `Reddedildi` durumuyla ve kalan KM açıklamasıyla kaydedilir. Mekanik arıza ve ağır motor onarımlarında KM geçerliyse periyodik eşik aranmaz.
 - **Çift Aktif Kayıt Engeli:** Aktif (`KabulEdildi` veya `Islemde`) kaydı olan bir araca ikinci aktif servis kaydı açılamaz.
+- **Kabul İptali ve Stok İadesi:** Henüz işleme alınmamış (`KabulEdildi`) servis kayıtları iptal edilip `Reddedildi` durumuna alınabilir; varsa eklenmiş parçalar MySQL Transaction ile otomatik olarak stoğa iade edilir.
+- **Pasife Alma ve Tekrar Aktif Etme:** Araç, parça ve usta kayıtları silinmek yerine pasife alınabilir ve gerektiğinde tekrar aktif edilebilir.
 - **Usta Kapasitesi:** Sistemde varsayılan olarak 2 usta (`Ahmet Yılmaz`, `Mehmet Kaya`) gelir. Her usta aynı anda en fazla **3 aktif (`Islemde`)** araç alabilir.
 - **Atomik Stok Yönetimi:** Servise parça ekleme (stok düşme) ve parça çıkarma (stok iade) işlemleri tek bir **MySQL Transaction** içinde yapılır; stok yetersizse işlem geri alınır ve veri bütünlüğü korunur.
 - **Tamamlama ve Teslim:** Bakım tamamlanmadan teslim edilemez; `PeriyodikBakim` tamamlandığında `Arac.SonBakimKm` giriş KM değerine güncellenir. Teslim edilen araç ikinci kez teslim edilemez ve değiştirilemez.
@@ -99,21 +101,21 @@ Araç seçimi, hızlı araç ekleme, KM eşiği kontrolü, çok biçimli temel s
 ![Araç Kabul ve KM Kontrolü](docs/screenshots/01-arac-kabul.png)
 
 ### 6.2 Servis İşlemleri
-Plaka/müşteri arama, durum/usta/işlem türü filtreleri, usta atama, parça ekleme/çıkarma (stok düşüm/iade), fiyat özeti, bakım tamamlama ve teslim.
+Plaka/müşteri arama, durum/usta/işlem türü filtreleri, usta atama, kabul edilmiş kaydı iptal etme (stok iadeli), parça ekleme/çıkarma (stok düşüm/iade), fiyat özeti, bakım tamamlama ve teslim.
 
 ![Servis İşlemleri](docs/screenshots/02-servis-islemleri.png)
 
 ### 6.3 Araç Yönetimi
-Araç ekleme, listeleme, güncelleme, pasife alma ve plaka/müşteri araması.
+Araç ekleme, listeleme, güncelleme, pasife alma/aktif etme ve plaka/müşteri araması.
 
 ![Araç Yönetimi](docs/screenshots/03-arac-yonetimi.png)
 
 ### 6.4 Parça ve Stok Yönetimi
-Parça ekleme, listeleme, güncelleme, stok artırma, pasife alma, arama ve kritik stok (`≤ 5`) vurgusu.
+Parça ekleme, listeleme, güncelleme, stok artırma, pasife alma/aktif etme, arama ve kritik stok (`≤ 5`) vurgusu.
 
 ![Parça ve Stok Yönetimi](docs/screenshots/04-parca-stok.png)
 
 ### 6.5 Ustalar ve İş Yükü
-Usta CRUD işlemleri, pasife alma, aktif araç kapasitesi (`en fazla 3`), toplam tahmini çalışma saati ve seçili ustanın aktif araç listesi.
+Usta CRUD işlemleri, pasife alma/aktif etme, aktif araç kapasitesi (`en fazla 3`), toplam tahmini çalışma saati ve seçili ustanın aktif araç listesi.
 
 ![Ustalar ve İş Yükü](docs/screenshots/05-ustalar-is-yuku.png)

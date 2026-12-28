@@ -11,4 +11,5 @@ public interface IParcaRepository
     void Guncelle(Parca parca);
     void StokGuncelle(int parcaId, int yeniStokAdedi);
     void PasifeAl(int id);
+    void AktifEt(int id);
 }

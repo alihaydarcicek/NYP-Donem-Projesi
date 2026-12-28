@@ -76,28 +76,36 @@ public sealed class AracKabulControl : UserControl
         formLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 36f));
         formLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 40f));
         formLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 40f));
-        formLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 58f));
+        formLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 88f));
         formLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 104f));
         formLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 48f));
         formLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
 
-        Panel aracSecimPanel = new Panel() { Dock = DockStyle.Fill };
+        TableLayoutPanel aracSecimPanel = new TableLayoutPanel()
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 2,
+            RowCount = 1,
+            Margin = new Padding(0)
+        };
+        aracSecimPanel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
+        aracSecimPanel.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 78f));
+
         _cmbArac = new ComboBox
         {
             DropDownStyle = ComboBoxStyle.DropDownList,
-            Location = new Point(0, 6),
-            Width = 210,
-            Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right
+            Dock = DockStyle.Fill,
+            Margin = new Padding(0, 6, 6, 0)
         };
         _cmbArac.SelectedIndexChanged += CmbArac_SelectedIndexChanged;
 
         Button btnHizliArac = UiStil.ButonOlustur("+ Yeni", UiStil.VurguMavi, 72, 28);
-        btnHizliArac.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-        btnHizliArac.Location = new Point(216, 5);
+        btnHizliArac.Dock = DockStyle.Fill;
+        btnHizliArac.Margin = new Padding(0, 4, 0, 4);
         btnHizliArac.Click += BtnHizliArac_Click;
 
-        aracSecimPanel.Controls.Add(_cmbArac);
-        aracSecimPanel.Controls.Add(btnHizliArac);
+        aracSecimPanel.Controls.Add(_cmbArac, 0, 0);
+        aracSecimPanel.Controls.Add(btnHizliArac, 1, 0);
 
         _txtSonBakimKm = new TextBox { Dock = DockStyle.Fill, ReadOnly = true, BackColor = Color.FromArgb(241, 245, 249) };
         _txtBakimPeriyodu = new TextBox { Dock = DockStyle.Fill, ReadOnly = true, BackColor = Color.FromArgb(241, 245, 249) };
@@ -167,7 +175,7 @@ public sealed class AracKabulControl : UserControl
         SatirEkle(formLayout, 1, "Son Bakım KM:", _txtSonBakimKm);
         SatirEkle(formLayout, 2, "Bakım Periyodu:", _txtBakimPeriyodu);
         SatirEkle(formLayout, 3, "Güncel KM:", _numGuncelKm);
-        SatirEkle(formLayout, 4, "İşlem / Arıza Türü:", _cmbIslemTuru);
+        SatirEkle(formLayout, 4, "İşlem Türü:", _cmbIslemTuru);
 
         formLayout.Controls.Add(_lblIslemOzet, 0, 5);
         formLayout.SetColumnSpan(_lblIslemOzet, 2);
@@ -282,36 +290,63 @@ public sealed class AracKabulControl : UserControl
             colId.Visible = false;
         }
 
+        DataGridViewColumn? colPlaka = _dgvSonKayitlar.Columns["Plaka"];
+        if (colPlaka != null)
+        {
+            colPlaka.FillWeight = 95;
+        }
+
+        DataGridViewColumn? colMusteri = _dgvSonKayitlar.Columns["Müşteri"];
+        if (colMusteri != null)
+        {
+            colMusteri.FillWeight = 100;
+        }
+
         DataGridViewColumn? colGirisKm = _dgvSonKayitlar.Columns["GirişKM"];
         if (colGirisKm != null)
         {
-            colGirisKm.HeaderText = "Giriş KM";
+            colGirisKm.HeaderText = "KM";
+            colGirisKm.FillWeight = 72;
         }
 
         DataGridViewColumn? colIslemTuru = _dgvSonKayitlar.Columns["İşlemTürü"];
         if (colIslemTuru != null)
         {
-            colIslemTuru.HeaderText = "İşlem Türü";
+            colIslemTuru.HeaderText = "İşlem";
+            colIslemTuru.FillWeight = 95;
+        }
+
+        DataGridViewColumn? colDurum = _dgvSonKayitlar.Columns["Durum"];
+        if (colDurum != null)
+        {
+            colDurum.FillWeight = 92;
         }
 
         DataGridViewColumn? colTahminiSaat = _dgvSonKayitlar.Columns["TahminiSaat"];
         if (colTahminiSaat != null)
         {
-            colTahminiSaat.HeaderText = "Süre (Saat)";
-            colTahminiSaat.FillWeight = 65;
+            colTahminiSaat.HeaderText = "Saat";
+            colTahminiSaat.FillWeight = 55;
         }
 
         DataGridViewColumn? colGenelToplam = _dgvSonKayitlar.Columns["GenelToplam"];
         if (colGenelToplam != null)
         {
-            colGenelToplam.HeaderText = "Toplam (TL)";
+            colGenelToplam.HeaderText = "Toplam";
             colGenelToplam.DefaultCellStyle.Format = "N2";
+            colGenelToplam.FillWeight = 85;
         }
 
         DataGridViewColumn? colAciklama = _dgvSonKayitlar.Columns["Açıklama"];
         if (colAciklama != null)
         {
-            colAciklama.FillWeight = 160;
+            colAciklama.FillWeight = 155;
+        }
+
+        DataGridViewColumn? colTarih = _dgvSonKayitlar.Columns["Tarih"];
+        if (colTarih != null)
+        {
+            colTarih.FillWeight = 105;
         }
 
         foreach (DataGridViewRow row in _dgvSonKayitlar.Rows)
@@ -357,9 +392,15 @@ public sealed class AracKabulControl : UserControl
 
         int temelSure = tur.TahminiSureHesapla(0);
         decimal temelIscilik = tur.IscilikUcretiHesapla(0);
-        _lblIslemOzet.Text =
+        string ozet =
             $"Temel Süre: {tur.TemelTamirSuresiSaat} saat  |  Parça Başına Ek: +{tur.ParcaBasinaEkSaat:0.##} saat\n" +
-            $"Saatlik İşçilik: {tur.SaatlikIscilikUcreti:N2} TL  |  Temel İşçilik ({temelSure} saat): {temelIscilik:N2} TL";
+            $"Saatlik İşçilik: {tur.SaatlikIscilikUcreti:N2} TL  |  Temel ({temelSure} saat): {temelIscilik:N2} TL";
+        if (!string.IsNullOrWhiteSpace(tur.OzelKuralAciklamasi))
+        {
+            ozet += "\n" + tur.OzelKuralAciklamasi;
+        }
+
+        _lblIslemOzet.Text = ozet;
     }
 
     private void BtnHizliArac_Click(object? sender, EventArgs e)

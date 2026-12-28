@@ -420,6 +420,75 @@ WHERE id = @Id AND durum = 4;";
         }
     }
 
+    public void KaydiReddetVeParcalariIadeEt(ServisKaydi kayit)
+    {
+        using MySqlConnection connection = _connectionFactory.CreateConnection();
+        connection.Open();
+        using MySqlTransaction transaction = connection.BeginTransaction();
+
+        try
+        {
+            const string iadeSql = @"
+UPDATE parcalar p
+INNER JOIN (
+    SELECT parca_id, SUM(adet) AS toplam_adet
+    FROM servis_parca_kalemleri
+    WHERE servis_kaydi_id = @ServisKaydiId
+    GROUP BY parca_id
+) spk ON spk.parca_id = p.id
+SET p.stok_adedi = p.stok_adedi + spk.toplam_adet;";
+
+            using (MySqlCommand iadeCmd = new MySqlCommand(iadeSql, connection, transaction))
+            {
+                iadeCmd.Parameters.AddWithValue("@ServisKaydiId", kayit.Id);
+                iadeCmd.ExecuteNonQuery();
+            }
+
+            const string silSql = "DELETE FROM servis_parca_kalemleri WHERE servis_kaydi_id = @ServisKaydiId;";
+            using (MySqlCommand silCmd = new MySqlCommand(silSql, connection, transaction))
+            {
+                silCmd.Parameters.AddWithValue("@ServisKaydiId", kayit.Id);
+                silCmd.ExecuteNonQuery();
+            }
+
+            const string guncelleSql = @"
+UPDATE servis_kayitlari
+SET durum = @Durum,
+    usta_id = NULL,
+    red_nedeni = @RedNedeni,
+    tahmini_tamir_suresi_saat = 0,
+    tahmini_bitis_tarihi = NULL,
+    iscilik_ucreti = 0,
+    parca_toplami = 0,
+    genel_toplam = 0
+WHERE id = @Id AND durum = 1;";
+
+            using (MySqlCommand guncelleCmd = new MySqlCommand(guncelleSql, connection, transaction))
+            {
+                guncelleCmd.Parameters.AddWithValue("@Id", kayit.Id);
+                guncelleCmd.Parameters.AddWithValue("@Durum", (int)kayit.Durum);
+                guncelleCmd.Parameters.AddWithValue("@RedNedeni", kayit.RedNedeni);
+                int etkilenen = guncelleCmd.ExecuteNonQuery();
+                if (etkilenen == 0)
+                {
+                    transaction.Rollback();
+                    throw new InvalidOperationException("Yalnızca 'Kabul Edildi' durumundaki kayıt iptal edilebilir.");
+                }
+            }
+
+            transaction.Commit();
+        }
+        catch
+        {
+            if (transaction.Connection != null)
+            {
+                transaction.Rollback();
+            }
+
+            throw;
+        }
+    }
+
     private static void ServisMaliyetGuncelleKomutu(MySqlConnection connection, MySqlTransaction transaction, ServisKaydi kayit)
     {
         const string sql = @"

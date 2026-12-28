@@ -9,6 +9,7 @@ public abstract class ServisIslemTuru
     public abstract int TemelTamirSuresiSaat { get; }
     public abstract decimal SaatlikIscilikUcreti { get; }
     public abstract decimal ParcaBasinaEkSaat { get; }
+    public virtual string OzelKuralAciklamasi => string.Empty;
 
     public virtual int TahminiSureHesapla(int toplamParcaAdedi)
     {

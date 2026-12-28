@@ -13,8 +13,10 @@ public sealed class UstaYonetimiControl : UserControl
     private readonly TextBox _txtAdSoyad;
     private readonly TextBox _txtUzmanlik;
     private readonly TextBox _txtTelefon;
+    private readonly Button _btnDurumDegistir;
 
     private int? _seciliUstaId;
+    private bool _seciliUstaAktif = true;
     private List<Usta> _ustalar = new List<Usta>();
 
     private sealed class UstaSatiri
@@ -114,7 +116,7 @@ public sealed class UstaYonetimiControl : UserControl
         formLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 40f));
         formLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 40f));
         formLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 92f));
-        formLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 70f));
+        formLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 98f));
         formLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
 
         _txtAdSoyad = new TextBox { Dock = DockStyle.Fill };
@@ -122,7 +124,7 @@ public sealed class UstaYonetimiControl : UserControl
         _txtTelefon = new TextBox { Dock = DockStyle.Fill };
 
         SatirEkle(formLayout, 0, "Ad Soyad:", _txtAdSoyad);
-        SatirEkle(formLayout, 1, "Uzmanlık Alanı:", _txtUzmanlik);
+        SatirEkle(formLayout, 1, "Uzmanlık:", _txtUzmanlik);
         SatirEkle(formLayout, 2, "Telefon:", _txtTelefon);
 
         TableLayoutPanel butonGrid = new TableLayoutPanel() { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 2, Margin = new Padding(0, 10, 0, 8) };
@@ -141,10 +143,10 @@ public sealed class UstaYonetimiControl : UserControl
         btnGuncelle.Margin = new Padding(4, 2, 0, 4);
         btnGuncelle.Click += BtnGuncelle_Click;
 
-        Button btnPasifeAl = UiStil.ButonOlustur("Pasife Al", UiStil.HataKirmizi, 150, 34);
-        btnPasifeAl.Dock = DockStyle.Fill;
-        btnPasifeAl.Margin = new Padding(0, 4, 4, 2);
-        btnPasifeAl.Click += BtnPasifeAl_Click;
+        _btnDurumDegistir = UiStil.ButonOlustur("Pasife Al", UiStil.HataKirmizi, 150, 34);
+        _btnDurumDegistir.Dock = DockStyle.Fill;
+        _btnDurumDegistir.Margin = new Padding(0, 4, 4, 2);
+        _btnDurumDegistir.Click += BtnPasifeAl_Click;
 
         Button btnTemizle = UiStil.ButonOlustur("Formu Temizle", UiStil.YaziSoluk, 150, 34);
         btnTemizle.Dock = DockStyle.Fill;
@@ -153,7 +155,7 @@ public sealed class UstaYonetimiControl : UserControl
 
         butonGrid.Controls.Add(btnEkle, 0, 0);
         butonGrid.Controls.Add(btnGuncelle, 1, 0);
-        butonGrid.Controls.Add(btnPasifeAl, 0, 1);
+        butonGrid.Controls.Add(_btnDurumDegistir, 0, 1);
         butonGrid.Controls.Add(btnTemizle, 1, 1);
 
         formLayout.Controls.Add(butonGrid, 0, 3);
@@ -178,8 +180,9 @@ public sealed class UstaYonetimiControl : UserControl
         Controls.Add(anaLayout);
     }
 
-    public void Yenile()
+    public void Yenile(int? seciliId = null)
     {
+        int? hedefId = seciliId ?? _seciliUstaId;
         IslemSonucu<List<Usta>> sonuc = _servisler.UstaService.Listele(!_chkPasifGoster.Checked);
         if (!sonuc.Basarili || sonuc.Veri == null)
         {
@@ -215,18 +218,61 @@ public sealed class UstaYonetimiControl : UserControl
         if (colAdSoyad != null)
         {
             colAdSoyad.HeaderText = "Ad Soyad";
+            colAdSoyad.FillWeight = 110;
+        }
+
+        DataGridViewColumn? colUzmanlik = _dgvUstalar.Columns["Uzmanlık"];
+        if (colUzmanlik != null)
+        {
+            colUzmanlik.FillWeight = 135;
+        }
+
+        DataGridViewColumn? colTelefon = _dgvUstalar.Columns["Telefon"];
+        if (colTelefon != null)
+        {
+            colTelefon.FillWeight = 100;
         }
 
         DataGridViewColumn? colAktifArac = _dgvUstalar.Columns["AktifAraç"];
         if (colAktifArac != null)
         {
             colAktifArac.HeaderText = "Aktif Araç";
+            colAktifArac.FillWeight = 78;
         }
 
         DataGridViewColumn? colToplamSaat = _dgvUstalar.Columns["ToplamSaat"];
         if (colToplamSaat != null)
         {
-            colToplamSaat.HeaderText = "Toplam Süre (Saat)";
+            colToplamSaat.HeaderText = "Toplam Saat";
+            colToplamSaat.FillWeight = 82;
+        }
+
+        DataGridViewColumn? colDurum = _dgvUstalar.Columns["Durum"];
+        if (colDurum != null)
+        {
+            colDurum.FillWeight = 62;
+        }
+
+        bool secildi = false;
+        if (hedefId.HasValue)
+        {
+            foreach (DataGridViewRow row in _dgvUstalar.Rows)
+            {
+                object? idDegeri = row.Cells["Id"].Value;
+                if (idDegeri != null && idDegeri is int && (int)idDegeri == hedefId.Value)
+                {
+                    row.Selected = true;
+                    _dgvUstalar.CurrentCell = row.Cells["AdSoyad"];
+                    secildi = true;
+                    break;
+                }
+            }
+        }
+
+        if (!secildi && _dgvUstalar.Rows.Count > 0)
+        {
+            _dgvUstalar.Rows[0].Selected = true;
+            _dgvUstalar.CurrentCell = _dgvUstalar.Rows[0].Cells["AdSoyad"];
         }
 
         AktifAraclariYukle();
@@ -272,6 +318,8 @@ public sealed class UstaYonetimiControl : UserControl
         }
 
         _seciliUstaId = secili.Id;
+        _seciliUstaAktif = secili.Aktif;
+        DurumButonunuGuncelle(secili.Aktif);
         _txtAdSoyad.Text = secili.AdSoyad;
         _txtUzmanlik.Text = secili.UzmanlikAlani;
         _txtTelefon.Text = secili.Telefon;
@@ -357,7 +405,7 @@ public sealed class UstaYonetimiControl : UserControl
         UiStil.MesajGoster(sonuc.Basarili, sonuc.Mesaj, "Usta Güncelleme");
         if (sonuc.Basarili)
         {
-            Yenile();
+            Yenile(_seciliUstaId);
         }
     }
 
@@ -365,33 +413,65 @@ public sealed class UstaYonetimiControl : UserControl
     {
         if (!_seciliUstaId.HasValue)
         {
-            UiStil.MesajGoster(false, "Lütfen listeden pasife alınacak ustayı seçiniz.");
+            UiStil.MesajGoster(false, "Lütfen listeden işlem yapılacak ustayı seçiniz.");
             return;
         }
 
-        DialogResult onay = MessageBox.Show(
-            $"'{_txtAdSoyad.Text}' adlı ustayı pasife almak istediğinize emin misiniz?",
-            "Pasife Alma Onayı",
-            MessageBoxButtons.YesNo,
-            MessageBoxIcon.Question);
-
-        if (onay != DialogResult.Yes)
+        if (_seciliUstaAktif)
         {
-            return;
-        }
+            DialogResult onay = MessageBox.Show(
+                $"'{_txtAdSoyad.Text}' adlı ustayı pasife almak istediğinize emin misiniz?",
+                "Pasife Alma Onayı",
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Question);
 
-        IslemSonucu sonuc = _servisler.UstaService.PasifeAl(_seciliUstaId.Value);
-        UiStil.MesajGoster(sonuc.Basarili, sonuc.Mesaj, "Pasife Alma");
-        if (sonuc.Basarili)
-        {
-            FormuTemizle();
-            Yenile();
+            if (onay != DialogResult.Yes)
+            {
+                return;
+            }
+
+            IslemSonucu sonuc = _servisler.UstaService.PasifeAl(_seciliUstaId.Value);
+            UiStil.MesajGoster(sonuc.Basarili, sonuc.Mesaj, "Pasife Alma");
+            if (sonuc.Basarili)
+            {
+                int hedefId = _seciliUstaId.Value;
+                FormuTemizle();
+                Yenile(_chkPasifGoster.Checked ? hedefId : null);
+            }
         }
+        else
+        {
+            DialogResult onay = MessageBox.Show(
+                $"'{_txtAdSoyad.Text}' adlı ustayı tekrar aktif etmek istediğinize emin misiniz?",
+                "Aktif Etme Onayı",
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Question);
+
+            if (onay != DialogResult.Yes)
+            {
+                return;
+            }
+
+            IslemSonucu sonuc = _servisler.UstaService.AktifEt(_seciliUstaId.Value);
+            UiStil.MesajGoster(sonuc.Basarili, sonuc.Mesaj, "Aktif Etme");
+            if (sonuc.Basarili)
+            {
+                Yenile(_seciliUstaId);
+            }
+        }
+    }
+
+    private void DurumButonunuGuncelle(bool aktif)
+    {
+        _btnDurumDegistir.Text = aktif ? "Pasife Al" : "Aktif Et";
+        _btnDurumDegistir.BackColor = aktif ? UiStil.HataKirmizi : UiStil.BasariYesil;
     }
 
     private void FormuTemizle()
     {
         _seciliUstaId = null;
+        _seciliUstaAktif = true;
+        DurumButonunuGuncelle(true);
         _txtAdSoyad.Clear();
         _txtUzmanlik.Clear();
         _txtTelefon.Clear();

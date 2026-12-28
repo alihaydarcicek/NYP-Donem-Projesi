@@ -81,6 +81,12 @@ public sealed class ServisService
                     $"Geçersiz kilometre! Girilen KM ({guncelKm:N0} km), aracın son bakım kilometresinden ({arac.SonBakimKm:N0} km) küçük olamaz.");
             }
 
+            if (guncelKm < arac.GuncelKm)
+            {
+                return IslemSonucu<ServisKaydi>.Hata(
+                    $"Geçersiz kilometre! Girilen KM ({guncelKm:N0} km), aracın sistemdeki güncel kilometresinden ({arac.GuncelKm:N0} km) küçük olamaz.");
+            }
+
             if (_servisKaydiRepository.AracinAktifKaydiVarMi(aracId))
             {
                 return IslemSonucu<ServisKaydi>.Hata(
@@ -422,6 +428,55 @@ public sealed class ServisService
         catch (Exception ex)
         {
             return IslemSonucu<ServisKaydi>.Hata($"Araç teslim edilirken hata oluştu: {ex.Message}");
+        }
+    }
+
+    public IslemSonucu<ServisKaydi> KaydiIptalEt(int servisKaydiId, string iptalNedeni)
+    {
+        try
+        {
+            ServisKaydi? kayit = _servisKaydiRepository.IdIleGetir(servisKaydiId);
+            if (kayit == null)
+            {
+                return IslemSonucu<ServisKaydi>.Hata("Servis kaydı bulunamadı.");
+            }
+
+            if (kayit.Durum != ServisDurumu.KabulEdildi)
+            {
+                return IslemSonucu<ServisKaydi>.Hata(
+                    $"Yalnızca 'Kabul Edildi' durumundaki kayıt iptal edilebilir. Mevcut durum: {kayit.DurumAdi}");
+            }
+
+            int iadeEdilenParcaSayisi = 0;
+            foreach (ServisParcaKalemi kalem in kayit.ParcaKalemleri)
+            {
+                iadeEdilenParcaSayisi += kalem.Adet;
+            }
+
+            string temizNeden = string.IsNullOrWhiteSpace(iptalNedeni) ? "Servis kabul iptal edildi." : iptalNedeni.Trim();
+            kayit.Reddet(temizNeden);
+            _servisKaydiRepository.KaydiReddetVeParcalariIadeEt(kayit);
+
+            ServisKaydi? guncel = _servisKaydiRepository.IdIleGetir(servisKaydiId);
+            string ekBilgi = iadeEdilenParcaSayisi > 0
+                ? $" Eklenmiş {iadeEdilenParcaSayisi} adet parça stoğa iade edildi."
+                : string.Empty;
+
+            return IslemSonucu<ServisKaydi>.Basari(
+                guncel != null ? guncel : kayit,
+                $"'{kayit.AracPlaka}' plakalı aracın servis kaydı iptal edildi.{ekBilgi}");
+        }
+        catch (ArgumentException ex)
+        {
+            return IslemSonucu<ServisKaydi>.Hata(ex.Message);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return IslemSonucu<ServisKaydi>.Hata(ex.Message);
+        }
+        catch (Exception ex)
+        {
+            return IslemSonucu<ServisKaydi>.Hata($"Servis kaydı iptal edilirken hata oluştu: {ex.Message}");
         }
     }
 }

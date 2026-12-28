@@ -50,20 +50,30 @@ public sealed class AnaForm : Form
         _lblBaglantiDurumu = new Label
         {
             AutoSize = true,
-            Anchor = AnchorStyles.Top | AnchorStyles.Right,
             Font = UiStil.KalinFont,
-            Location = new Point(1060, 21)
+            Margin = new Padding(0, 5, 14, 0)
         };
         BaglantiEtiketiGuncelle(baslangicBaglantiDurumu);
 
-        Button btnYenileBaglanti = UiStil.ButonOlustur("Bağlantı Test", UiStil.VurguMavi, 115, 30);
-        btnYenileBaglanti.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-        btnYenileBaglanti.Location = new Point(1190, 16);
+        Button btnYenileBaglanti = UiStil.ButonOlustur("Bağlantı Test", UiStil.VurguMavi, 120, 30);
+        btnYenileBaglanti.Margin = new Padding(0);
         btnYenileBaglanti.Click += BtnYenileBaglanti_Click;
 
+        FlowLayoutPanel sagPanel = new FlowLayoutPanel()
+        {
+            Dock = DockStyle.Right,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            WrapContents = false,
+            Padding = new Padding(0, 16, 0, 0),
+            Margin = new Padding(0),
+            BackColor = Color.Transparent
+        };
+        sagPanel.Controls.Add(_lblBaglantiDurumu);
+        sagPanel.Controls.Add(btnYenileBaglanti);
+
         ustPanel.Controls.Add(lblBaslik);
-        ustPanel.Controls.Add(_lblBaglantiDurumu);
-        ustPanel.Controls.Add(btnYenileBaglanti);
+        ustPanel.Controls.Add(sagPanel);
 
         _tabControl = new TabControl()
         {

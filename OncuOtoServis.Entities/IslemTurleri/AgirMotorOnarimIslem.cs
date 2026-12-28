@@ -9,6 +9,7 @@ public sealed class AgirMotorOnarimIslem : ServisIslemTuru
     public override int TemelTamirSuresiSaat => 12;
     public override decimal SaatlikIscilikUcreti => 1200m;
     public override decimal ParcaBasinaEkSaat => 1.00m;
+    public override string OzelKuralAciklamasi => "3+ parça değişiminde +2 saat motor test/kalibrasyon eklenir.";
 
     public override int TahminiSureHesapla(int toplamParcaAdedi)
     {

@@ -44,7 +44,13 @@ public sealed class UstaService
     {
         try
         {
-            Usta yeniUsta = new Usta(adSoyad, uzmanlikAlani, telefon);
+            string temizAd = (adSoyad != null ? adSoyad : string.Empty).Trim();
+            if (!string.IsNullOrWhiteSpace(temizAd) && _ustaRepository.AdSoyadIleGetir(temizAd) != null)
+            {
+                return IslemSonucu<Usta>.Hata($"'{temizAd}' adlı usta sistemde zaten kayıtlıdır.");
+            }
+
+            Usta yeniUsta = new Usta(adSoyad != null ? adSoyad : string.Empty, uzmanlikAlani, telefon);
             int id = _ustaRepository.Ekle(yeniUsta);
             Usta? kaydedilen = _ustaRepository.IdIleGetir(id);
             return IslemSonucu<Usta>.Basari(kaydedilen != null ? kaydedilen : yeniUsta, $"Usta başarıyla eklendi: {yeniUsta.AdSoyad}");
@@ -69,7 +75,14 @@ public sealed class UstaService
                 return IslemSonucu.Hata("Güncellenecek usta bulunamadı.");
             }
 
-            mevcut.BilgileriGuncelle(adSoyad, uzmanlikAlani, telefon);
+            string temizAd = (adSoyad != null ? adSoyad : string.Empty).Trim();
+            Usta? ayni = string.IsNullOrWhiteSpace(temizAd) ? null : _ustaRepository.AdSoyadIleGetir(temizAd);
+            if (ayni != null && ayni.Id != id)
+            {
+                return IslemSonucu.Hata($"'{temizAd}' adlı usta sistemde zaten kayıtlıdır.");
+            }
+
+            mevcut.BilgileriGuncelle(adSoyad != null ? adSoyad : string.Empty, uzmanlikAlani, telefon);
             _ustaRepository.Guncelle(mevcut);
             return IslemSonucu.Basari("Usta bilgileri başarıyla güncellendi.");
         }
@@ -93,6 +106,11 @@ public sealed class UstaService
                 return IslemSonucu.Hata("Pasife alınacak usta bulunamadı.");
             }
 
+            if (!mevcut.Aktif)
+            {
+                return IslemSonucu.Hata($"'{mevcut.AdSoyad}' zaten pasif durumdadır.");
+            }
+
             List<ServisKaydi> aktifAraclar = _servisKaydiRepository.UstaninAktifKayitlariniGetir(id);
             if (aktifAraclar.Count > 0)
             {
@@ -106,6 +124,31 @@ public sealed class UstaService
         catch (Exception ex)
         {
             return IslemSonucu.Hata($"Usta pasife alınırken hata oluştu: {ex.Message}");
+        }
+    }
+
+    public IslemSonucu AktifEt(int id)
+    {
+        try
+        {
+            Usta? mevcut = _ustaRepository.IdIleGetir(id);
+            if (mevcut == null)
+            {
+                return IslemSonucu.Hata("Aktif edilecek usta bulunamadı.");
+            }
+
+            if (mevcut.Aktif)
+            {
+                return IslemSonucu.Hata($"'{mevcut.AdSoyad}' zaten aktif durumdadır.");
+            }
+
+            mevcut.AktifEt();
+            _ustaRepository.AktifEt(id);
+            return IslemSonucu.Basari($"'{mevcut.AdSoyad}' tekrar aktif edildi.");
+        }
+        catch (Exception ex)
+        {
+            return IslemSonucu.Hata($"Usta aktif edilirken hata oluştu: {ex.Message}");
         }
     }
 }

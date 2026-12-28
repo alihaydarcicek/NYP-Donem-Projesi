@@ -162,7 +162,7 @@ public class Arac
 
     public static string PlakaNormalizeEt(string plaka)
     {
-        return string.Join(" ", plaka.Trim().ToUpperInvariant().Split(' ', StringSplitOptions.RemoveEmptyEntries));
+        return string.Join(" ", plaka.Trim().Replace('ı', 'I').Replace('İ', 'I').ToUpperInvariant().Split(' ', StringSplitOptions.RemoveEmptyEntries));
     }
 
     public override string ToString() => GorunenAd;

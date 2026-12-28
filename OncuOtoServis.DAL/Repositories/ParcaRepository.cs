@@ -144,6 +144,17 @@ WHERE id = @Id;";
         command.ExecuteNonQuery();
     }
 
+    public void AktifEt(int id)
+    {
+        using MySqlConnection connection = _connectionFactory.CreateConnection();
+        connection.Open();
+
+        const string sql = "UPDATE parcalar SET aktif = 1 WHERE id = @Id;";
+        using MySqlCommand command = new MySqlCommand(sql, connection);
+        command.Parameters.AddWithValue("@Id", id);
+        command.ExecuteNonQuery();
+    }
+
     private static Parca ParcaOku(MySqlDataReader reader)
     {
         return Parca.VeritabanindanOlustur(

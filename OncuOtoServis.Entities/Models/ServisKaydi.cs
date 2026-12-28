@@ -226,11 +226,19 @@ public class ServisKaydi
             throw new ArgumentOutOfRangeException(nameof(iscilikUcreti), "Ücret alanları negatif olamaz.");
         }
 
+        int farkSaat = tahminiSaat - TahminiTamirSuresiSaat;
         TahminiTamirSuresiSaat = tahminiSaat;
         if (Durum == ServisDurumu.Islemde)
         {
-            TahminiBitisTarihi = GirisTarihi.AddHours(tahminiSaat);
-            if (TahminiBitisTarihi < DateTime.Now)
+            if (TahminiBitisTarihi.HasValue)
+            {
+                TahminiBitisTarihi = TahminiBitisTarihi.Value.AddHours(farkSaat);
+                if (TahminiBitisTarihi < DateTime.Now)
+                {
+                    TahminiBitisTarihi = DateTime.Now.AddHours(Math.Max(1, tahminiSaat));
+                }
+            }
+            else
             {
                 TahminiBitisTarihi = DateTime.Now.AddHours(tahminiSaat);
             }

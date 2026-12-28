@@ -9,6 +9,7 @@ public sealed class PeriyodikBakimIslem : ServisIslemTuru
     public override int TemelTamirSuresiSaat => 2;
     public override decimal SaatlikIscilikUcreti => 600m;
     public override decimal ParcaBasinaEkSaat => 0.25m;
+    public override string OzelKuralAciklamasi => "4+ parça değişiminde %10 işçilik indirimi uygulanır.";
 
     public override decimal IscilikUcretiHesapla(int toplamParcaAdedi)
     {

@@ -17,4 +17,5 @@ public interface IServisKaydiRepository
     void ParcaCikarVeStokIadeEt(ServisKaydi kayit, int kalemId, int parcaId, int iadeAdet);
     void TamamlaVeAracKmGuncelle(ServisKaydi kayit, Arac arac);
     void TeslimEt(ServisKaydi kayit);
+    void KaydiReddetVeParcalariIadeEt(ServisKaydi kayit);
 }

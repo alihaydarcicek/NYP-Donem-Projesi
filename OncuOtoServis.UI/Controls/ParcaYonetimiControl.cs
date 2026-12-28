@@ -17,8 +17,10 @@ public sealed class ParcaYonetimiControl : UserControl
     private readonly NumericUpDown _numBirimFiyat;
     private readonly NumericUpDown _numBaslangicStok;
     private readonly NumericUpDown _numStokGiris;
+    private readonly Button _btnDurumDegistir;
 
     private int? _seciliParcaId;
+    private bool _seciliParcaAktif = true;
     private List<Parca> _parcalar = new List<Parca>();
 
     private sealed class ParcaSatiri
@@ -92,7 +94,7 @@ public sealed class ParcaYonetimiControl : UserControl
         };
 
         TableLayoutPanel formLayout = new TableLayoutPanel() { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 8, Font = UiStil.AnaFont };
-        formLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 130f));
+        formLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 145f));
         formLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
         formLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 38f));
         formLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 38f));
@@ -110,8 +112,8 @@ public sealed class ParcaYonetimiControl : UserControl
 
         SatirEkle(formLayout, 0, "Parça Kodu:", _txtParcaKodu);
         SatirEkle(formLayout, 1, "Parça Adı:", _txtParcaAdi);
-        SatirEkle(formLayout, 2, "Birim Fiyat (TL):", _numBirimFiyat);
-        SatirEkle(formLayout, 3, "Başlangıç Stok:", _numBaslangicStok);
+        SatirEkle(formLayout, 2, "Fiyat (TL):", _numBirimFiyat);
+        SatirEkle(formLayout, 3, "Stok Adedi:", _numBaslangicStok);
 
         TableLayoutPanel butonGrid = new TableLayoutPanel() { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 2, Margin = new Padding(0, 8, 0, 8) };
         butonGrid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50f));
@@ -129,10 +131,10 @@ public sealed class ParcaYonetimiControl : UserControl
         btnGuncelle.Margin = new Padding(4, 2, 0, 4);
         btnGuncelle.Click += BtnGuncelle_Click;
 
-        Button btnPasifeAl = UiStil.ButonOlustur("Pasife Al", UiStil.HataKirmizi, 150, 34);
-        btnPasifeAl.Dock = DockStyle.Fill;
-        btnPasifeAl.Margin = new Padding(0, 4, 4, 2);
-        btnPasifeAl.Click += BtnPasifeAl_Click;
+        _btnDurumDegistir = UiStil.ButonOlustur("Pasife Al", UiStil.HataKirmizi, 150, 34);
+        _btnDurumDegistir.Dock = DockStyle.Fill;
+        _btnDurumDegistir.Margin = new Padding(0, 4, 4, 2);
+        _btnDurumDegistir.Click += BtnPasifeAl_Click;
 
         Button btnTemizle = UiStil.ButonOlustur("Formu Temizle", UiStil.YaziSoluk, 150, 34);
         btnTemizle.Dock = DockStyle.Fill;
@@ -141,7 +143,7 @@ public sealed class ParcaYonetimiControl : UserControl
 
         butonGrid.Controls.Add(btnEkle, 0, 0);
         butonGrid.Controls.Add(btnGuncelle, 1, 0);
-        butonGrid.Controls.Add(btnPasifeAl, 0, 1);
+        butonGrid.Controls.Add(_btnDurumDegistir, 0, 1);
         butonGrid.Controls.Add(btnTemizle, 1, 1);
 
         formLayout.Controls.Add(butonGrid, 0, 4);
@@ -174,8 +176,9 @@ public sealed class ParcaYonetimiControl : UserControl
         Controls.Add(anaLayout);
     }
 
-    public void Yenile()
+    public void Yenile(int? seciliId = null)
     {
+        int? hedefId = seciliId ?? _seciliParcaId;
         IslemSonucu<List<Parca>> sonuc = _servisler.ParcaService.Listele(_txtArama.Text, _chkKritikStok.Checked, !_chkPasifGoster.Checked);
         if (!sonuc.Basarili || sonuc.Veri == null)
         {
@@ -235,16 +238,34 @@ public sealed class ParcaYonetimiControl : UserControl
 
         foreach (DataGridViewRow row in _dgvParcalar.Rows)
         {
-            object? stokDegeri = row.Cells["Stok"].Value;
-            if (stokDegeri != null && stokDegeri is int)
+            object? durumDegeri = row.Cells["Durum"].Value;
+            if (durumDegeri != null && durumDegeri.ToString() == "Kritik Stok")
             {
-                int stok = (int)stokDegeri;
-                if (stok <= ParcaService.KritikStokEsigi)
+                row.DefaultCellStyle.BackColor = Color.FromArgb(254, 242, 242);
+                row.DefaultCellStyle.ForeColor = UiStil.HataKirmizi;
+            }
+        }
+
+        bool secildi = false;
+        if (hedefId.HasValue)
+        {
+            foreach (DataGridViewRow row in _dgvParcalar.Rows)
+            {
+                object? idDegeri = row.Cells["Id"].Value;
+                if (idDegeri != null && idDegeri is int && (int)idDegeri == hedefId.Value)
                 {
-                    row.DefaultCellStyle.BackColor = Color.FromArgb(254, 242, 242);
-                    row.DefaultCellStyle.ForeColor = UiStil.HataKirmizi;
+                    row.Selected = true;
+                    _dgvParcalar.CurrentCell = row.Cells["ParçaKodu"];
+                    secildi = true;
+                    break;
                 }
             }
+        }
+
+        if (!secildi && _dgvParcalar.Rows.Count > 0)
+        {
+            _dgvParcalar.Rows[0].Selected = true;
+            _dgvParcalar.CurrentCell = _dgvParcalar.Rows[0].Cells["ParçaKodu"];
         }
     }
 
@@ -301,10 +322,13 @@ public sealed class ParcaYonetimiControl : UserControl
         }
 
         _seciliParcaId = secili.Id;
+        _seciliParcaAktif = secili.Aktif;
+        DurumButonunuGuncelle(secili.Aktif);
         _txtParcaKodu.Text = secili.ParcaKodu;
         _txtParcaAdi.Text = secili.ParcaAdi;
         _numBirimFiyat.Value = Math.Clamp(secili.BirimFiyat, _numBirimFiyat.Minimum, _numBirimFiyat.Maximum);
         _numBaslangicStok.Value = Math.Clamp(secili.StokAdedi, _numBaslangicStok.Minimum, _numBaslangicStok.Maximum);
+        _numBaslangicStok.Enabled = false;
     }
 
     private void BtnEkle_Click(object? sender, EventArgs e)
@@ -340,7 +364,7 @@ public sealed class ParcaYonetimiControl : UserControl
         UiStil.MesajGoster(sonuc.Basarili, sonuc.Mesaj, "Parça Güncelleme");
         if (sonuc.Basarili)
         {
-            Yenile();
+            Yenile(_seciliParcaId);
         }
     }
 
@@ -356,7 +380,7 @@ public sealed class ParcaYonetimiControl : UserControl
         UiStil.MesajGoster(sonuc.Basarili, sonuc.Mesaj, "Stok Girişi");
         if (sonuc.Basarili)
         {
-            Yenile();
+            Yenile(_seciliParcaId);
         }
     }
 
@@ -364,37 +388,70 @@ public sealed class ParcaYonetimiControl : UserControl
     {
         if (!_seciliParcaId.HasValue)
         {
-            UiStil.MesajGoster(false, "Lütfen listeden pasife alınacak parçayı seçiniz.");
+            UiStil.MesajGoster(false, "Lütfen listeden işlem yapılacak parçayı seçiniz.");
             return;
         }
 
-        DialogResult onay = MessageBox.Show(
-            $"'{_txtParcaAdi.Text}' parçasını pasife almak istediğinize emin misiniz?",
-            "Pasife Alma Onayı",
-            MessageBoxButtons.YesNo,
-            MessageBoxIcon.Question);
-
-        if (onay != DialogResult.Yes)
+        if (_seciliParcaAktif)
         {
-            return;
-        }
+            DialogResult onay = MessageBox.Show(
+                $"'{_txtParcaAdi.Text}' parçasını pasife almak istediğinize emin misiniz?",
+                "Pasife Alma Onayı",
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Question);
 
-        IslemSonucu sonuc = _servisler.ParcaService.PasifeAl(_seciliParcaId.Value);
-        UiStil.MesajGoster(sonuc.Basarili, sonuc.Mesaj, "Pasife Alma");
-        if (sonuc.Basarili)
-        {
-            FormuTemizle();
-            Yenile();
+            if (onay != DialogResult.Yes)
+            {
+                return;
+            }
+
+            IslemSonucu sonuc = _servisler.ParcaService.PasifeAl(_seciliParcaId.Value);
+            UiStil.MesajGoster(sonuc.Basarili, sonuc.Mesaj, "Pasife Alma");
+            if (sonuc.Basarili)
+            {
+                int hedefId = _seciliParcaId.Value;
+                FormuTemizle();
+                Yenile(_chkPasifGoster.Checked ? hedefId : null);
+            }
         }
+        else
+        {
+            DialogResult onay = MessageBox.Show(
+                $"'{_txtParcaAdi.Text}' parçasını tekrar aktif etmek istediğinize emin misiniz?",
+                "Aktif Etme Onayı",
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Question);
+
+            if (onay != DialogResult.Yes)
+            {
+                return;
+            }
+
+            IslemSonucu sonuc = _servisler.ParcaService.AktifEt(_seciliParcaId.Value);
+            UiStil.MesajGoster(sonuc.Basarili, sonuc.Mesaj, "Aktif Etme");
+            if (sonuc.Basarili)
+            {
+                Yenile(_seciliParcaId);
+            }
+        }
+    }
+
+    private void DurumButonunuGuncelle(bool aktif)
+    {
+        _btnDurumDegistir.Text = aktif ? "Pasife Al" : "Aktif Et";
+        _btnDurumDegistir.BackColor = aktif ? UiStil.HataKirmizi : UiStil.BasariYesil;
     }
 
     private void FormuTemizle()
     {
         _seciliParcaId = null;
+        _seciliParcaAktif = true;
+        DurumButonunuGuncelle(true);
         _txtParcaKodu.Clear();
         _txtParcaAdi.Clear();
         _numBirimFiyat.Value = 0;
         _numBaslangicStok.Value = 10;
+        _numBaslangicStok.Enabled = true;
     }
 
     private static void SatirEkle(TableLayoutPanel layout, int satir, string etiket, Control kontrol)
